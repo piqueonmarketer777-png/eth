@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RTF to PDF Converter | Professional Document Conversion</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- RTF.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/rtf.js@1.0.0/dist/rtf.min.js"></script>
+    <!-- html2pdf.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        /* Custom animations and styles */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        /* Custom scrollbar for preview */
+        .preview-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .preview-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        
+        .preview-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        
+        .preview-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* Drag and drop zone highlight */
+        .drag-over {
+            border-color: #3b82f6 !important;
+            background-color: rgba(59, 130, 246, 0.05) !important;
+        }
+        
+        /* RTF content styling */
+        .rtf-content {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+        }
+        
+        .rtf-content h1, .rtf-content h2, .rtf-content h3 {
+            font-weight: bold;
+            margin-top: 1em;
+            margin-bottom: 0.5em;
+        }
+        
+        .rtf-content h1 { 
+            font-size: 2rem; 
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 0.5rem;
+        }
+        
+        .rtf-content h2 { 
+            font-size: 1.75rem; 
+            color: #374151;
+        }
+        
+        .rtf-content h3 { 
+            font-size: 1.5rem; 
+            color: #4b5563;
+        }
+        
+        .rtf-content p {
+            margin-bottom: 1em;
+        }
+        
+        .rtf-content ul, .rtf-content ol {
+            margin-left: 1.5em;
+            margin-bottom: 1em;
+        }
+        
+        .rtf-content li {
+            margin-bottom: 0.25em;
+        }
+        
+        .rtf-content table {
+            border-collapse: collapse;
+            margin-bottom: 1em;
+            width: 100%;
+        }
+        
+        .rtf-content table, .rtf-content th, .rtf-content td {
+            border: 1px solid #d1d5db;
+            padding: 8px 12px;
+        }
+        
+        .rtf-content th {
+            background-color: #f3f4f6;
+            font-weight: 600;
+        }
+        
+        .rtf-content blockquote {
+            border-left: 4px solid #3b82f6;
+            padding-left: 1em;
+            margin-left: 0;
+            margin-right: 0;
+            font-style: italic;
+            color: #6b7280;
+        }
+        
+        /* Custom alert styling */
+        .custom-alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            max-width: 400px;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        }
+        
+        .custom-alert.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        
+        /* Print styles for PDF */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen">
+    <!-- Custom Alert Notification -->
+    <div id="customAlert" class="custom-alert hidden">
+        <div class="bg-white rounded-lg shadow-xl border-l-4 p-4">
+            <div class="flex items-start">
+                <div id="alertIcon" class="mr-3 mt-0.5"></div>
+                <div class="flex-1">
+                    <h4 id="alertTitle" class="font-bold text-gray-800"></h4>
+                    <p id="alertMessage" class="text-gray-600 text-sm mt-1"></p>
+                </div>
+                <button id="closeAlert" class="text-gray-400 hover:text-gray-600 ml-2">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Header -->
+        <header class="text-center mb-12 animate-fade-in">
+            <div class="flex items-center justify-center mb-6">
+                <div class="bg-gradient-to-r from-blue-600 to-purple-600 p-4 rounded-2xl shadow-lg">
+                    <i class="fas fa-file-contract text-white text-4xl"></i>
+                </div>
+            </div>
+            <h1 class="text-4xl font-bold text-gray-800 mb-3">RTF to PDF Converter</h1>
+            <p class="text-gray-600 text-lg max-w-2xl mx-auto">
+                Convert your Rich Text Format (.rtf) documents to professional PDF files with perfect formatting.
+            </p>
+        </header>
+
+        <!-- Main Application -->
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+            <!-- Left Column: Upload & Controls -->
+            <div class="space-y-8">
+                <!-- Upload Card -->
+                <div class="bg-white rounded-2xl shadow-xl p-6 animate-fade-in">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-upload text-blue-500 mr-3"></i>
+                        Upload RTF Document
+                    </h2>
+                    
+                    <!-- Drag & Drop Zone -->
+                    <div 
+                        id="dropZone" 
+                        class="border-3 border-dashed border-gray-300 rounded-2xl p-10 text-center transition-all duration-300 cursor-pointer hover:border-blue-400 hover:bg-blue-50 mb-6"
+                    >
+                        <div class="flex flex-col items-center">
+                            <div class="bg-gradient-to-r from-blue-100 to-purple-100 p-5 rounded-full mb-5">
+                                <i class="fas fa-file-alt text-blue-600 text-5xl"></i>
+                            </div>
+                            <h3 class="text-xl font-semibold text-gray-700 mb-2">Drag & Drop your .rtf file</h3>
+                            <p class="text-gray-500 mb-6">or click to browse your computer</p>
+                            <button id="browseBtn" class="bg-gradient-to-r from-blue-500 to-purple-600 text-white font-medium py-3 px-8 rounded-xl hover:from-blue-600 hover:to-purple-700 transition-all duration-300 shadow-md hover:shadow-lg">
+                                <i class="fas fa-folder-open mr-2"></i>Browse Files
+                            </button>
+                            <p class="text-gray-400 text-sm mt-4">Supported format: .rtf (Rich Text Format)</p>
+                        </div>
+                        <input type="file" id="fileInput" class="hidden" accept=".rtf,.text/rtf">
+                    </div>
+                    
+                    <!-- File Info Display -->
+                    <div id="fileInfo" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="bg-blue-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-file-alt text-blue-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 id="fileName" class="font-semibold text-gray-800 truncate max-w-xs"></h4>
+                                    <p id="fileSize" class="text-gray-600 text-sm"></p>
+                                </div>
+                            </div>
+                            <button id="removeFileBtn" class="text-red-500 hover:text-red-700 transition">
+                                <i class="fas fa-times-circle text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- PDF Settings -->
+                    <div class="mb-8">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-cog text-purple-500 mr-2"></i>
+                            PDF Settings
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-gray-700 text-sm font-medium mb-2">Page Size</label>
+                                <select id="pageSize" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <option value="a4">A4</option>
+                                    <option value="letter">Letter</option>
+                                    <option value="legal">Legal</option>
+                                    <option value="a3">A3</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-gray-700 text-sm font-medium mb-2">Orientation</label>
+                                <select id="pageOrientation" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <option value="portrait">Portrait</option>
+                                    <option value="landscape">Landscape</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-gray-700 text-sm font-medium mb-2">Page Margins (mm)</label>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div>
+                                    <input type="number" id="marginTop" value="15" min="0" max="50" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <label class="text-xs text-gray-500 mt-1 block text-center">Top</label>
+                                </div>
+                                <div>
+                                    <input type="number" id="marginRight" value="15" min="0" max="50" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <label class="text-xs text-gray-500 mt-1 block text-center">Right</label>
+                                </div>
+                                <div>
+                                    <input type="number" id="marginBottom" value="15" min="0" max="50" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <label class="text-xs text-gray-500 mt-1 block text-center">Bottom</label>
+                                </div>
+                                <div>
+                                    <input type="number" id="marginLeft" value="15" min="0" max="50" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <label class="text-xs text-gray-500 mt-1 block text-center">Left</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button 
+                            id="convertBtn" 
+                            disabled
+                            class="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-4 px-6 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                        >
+                            <i class="fas fa-file-pdf mr-3"></i>
+                            <span>Convert to PDF</span>
+                        </button>
+                        
+                        <button 
+                            id="clearBtn" 
+                            disabled
+                            class="flex-1 bg-gradient-to-r from-gray-400 to-gray-500 text-white font-semibold py-4 px-6 rounded-xl hover:from-gray-500 hover:to-gray-600 transition-all duration-300 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                        >
+                            <i class="fas fa-redo mr-3"></i>
+                            <span>Clear All</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Processing & Status Card -->
+                <div class="bg-white rounded-2xl shadow-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-tasks text-blue-500 mr-3"></i>
+                        Conversion Status
+                    </h3>
+                    
+                    <!-- Processing Indicator -->
+                    <div id="processingIndicator" class="hidden mb-6">
+                        <div class="flex items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6">
+                            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mr-4"></div>
+                            <div>
+                                <h4 class="font-semibold text-gray-800">Processing RTF Document</h4>
+                                <p class="text-gray-600 text-sm">Converting to PDF. Please wait...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div id="progressContainer" class="hidden mb-6">
+                        <div class="flex justify-between text-sm text-gray-600 mb-2">
+                            <span>Conversion Progress</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5">
+                            <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-purple-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Conversion Tips -->
+                    <div class="bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-5">
+                        <h4 class="font-semibold text-gray-800 mb-3 flex items-center">
+                            <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
+                            Tips for Best Results
+                        </h4>
+                        <ul class="space-y-3 text-gray-600">
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                                <span>Ensure your RTF file is not corrupted or password-protected</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                                <span>Complex formatting may require adjustment in PDF settings</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                                <span>For large documents, conversion may take longer</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                                <span>All processing happens locally in your browser</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Column: Preview -->
+            <div class="animate-fade-in" style="animation-delay: 0.1s;">
+                <div class="bg-white rounded-2xl shadow-xl p-6 h-full flex flex-col">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800 flex items-center">
+                            <i class="fas fa-eye text-purple-500 mr-3"></i>
+                            Document Preview
+                        </h2>
+                        <div class="flex space-x-2">
+                            <button id="zoomInBtn" class="bg-gray-100 text-gray-800 font-medium py-2 px-3 rounded-xl hover:bg-gray-200 transition">
+                                <i class="fas fa-search-plus"></i>
+                            </button>
+                            <button id="zoomOutBtn" class="bg-gray-100 text-gray-800 font-medium py-2 px-3 rounded-xl hover:bg-gray-200 transition">
+                                <i class="fas fa-search-minus"></i>
+                            </button>
+                            <button id="resetZoomBtn" class="bg-gray-100 text-gray-800 font-medium py-2 px-3 rounded-xl hover:bg-gray-200 transition">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Preview Stats -->
+                    <div id="previewStats" class="hidden bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-4 mb-4">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-blue-600" id="wordCount">0</div>
+                                <div class="text-xs text-gray-500">Words</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-purple-600" id="pageCount">1</div>
+                                <div class="text-xs text-gray-500">Pages</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-green-600" id="paragraphCount">0</div>
+                                <div class="text-xs text-gray-500">Paragraphs</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-red-600" id="fileSizePreview">0 KB</div>
+                                <div class="text-xs text-gray-500">File Size</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Preview Content Area -->
+                    <div class="border border-gray-200 rounded-xl overflow-hidden flex-grow">
+                        <div class="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                            <div class="flex items-center text-gray-700">
+                                <i class="fas fa-file-alt mr-3 text-blue-500"></i>
+                                <span id="previewTitle" class="font-semibold">Document preview will appear here</span>
+                            </div>
+                            <div class="text-sm text-gray-500" id="zoomLevel">100%</div>
+                        </div>
+                        
+                        <!-- Preview Content -->
+                        <div id="previewContent" class="preview-content p-6 bg-white h-[500px] overflow-y-auto rtf-content">
+                            <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                                <div class="text-6xl mb-6">
+                                    <i class="fas fa-file-alt"></i>
+                                </div>
+                                <p class="text-lg mb-2">No document loaded</p>
+                                <p class="text-center max-w-md">Upload an RTF document to see a live preview of the content here.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Download PDF Section (shown after conversion) -->
+                    <div id="downloadSection" class="hidden mt-6 animate-fade-in">
+                        <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-5 border border-green-200">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center">
+                                    <div class="bg-green-100 p-3 rounded-lg mr-4">
+                                        <i class="fas fa-file-pdf text-green-600 text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-800">PDF Ready for Download</h4>
+                                        <p class="text-gray-600 text-sm">Your RTF document has been successfully converted to PDF</p>
+                                    </div>
+                                </div>
+                                <button id="downloadPdfBtn" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-3 px-6 rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all duration-300 shadow-md hover:shadow-lg flex items-center">
+                                    <i class="fas fa-download mr-2"></i>
+                                    Download PDF
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="mt-12 pt-8 border-t border-gray-200 text-center text-gray-600">
+            <p class="mb-2">
+                <i class="fas fa-lock text-green-500 mr-2"></i>
+                All processing happens locally in your browser. Your documents are never uploaded to any server.
+            </p>
+            <p class="text-sm">
+                Powered by <span class="font-semibold text-blue-600">RTF.js</span> and <span class="font-semibold text-purple-600">html2pdf.js</span>
+                • RTF to PDF Converter © <span id="currentYear"></span>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // ============================================
+        // APPLICATION STATE AND CONFIGURATION
+        // ============================================
+        
+        // Global application state
+        const AppState = {
+            currentFile: null,
+            rtfContent: "",
+            htmlContent: "",
+            pdfGenerated: false,
+            isProcessing: false,
+            zoomLevel: 1.0,
+            previewStats: {
+                words: 0,
+                pages: 1,
+                paragraphs: 0
+            }
+        };
+        
+        // ============================================
+        // DOM ELEMENT REFERENCES
+        // ============================================
+        
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const browseBtn = document.getElementById('browseBtn');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const removeFileBtn = document.getElementById('removeFileBtn');
+        const convertBtn = document.getElementById('convertBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const processingIndicator = document.getElementById('processingIndicator');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const previewContent = document.getElementById('previewContent');
+        const previewTitle = document.getElementById('previewTitle');
+        const previewStats = document.getElementById('previewStats');
+        const wordCount = document.getElementById('wordCount');
+        const pageCount = document.getElementById('pageCount');
+        const paragraphCount = document.getElementById('paragraphCount');
+        const fileSizePreview = document.getElementById('fileSizePreview');
+        const zoomInBtn = document.getElementById('zoomInBtn');
+        const zoomOutBtn = document.getElementById('zoomOutBtn');
+        const resetZoomBtn = document.getElementById('resetZoomBtn');
+        const zoomLevel = document.getElementById('zoomLevel');
+        const downloadSection = document.getElementById('downloadSection');
+        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+        const pageSize = document.getElementById('pageSize');
+        const pageOrientation = document.getElementById('pageOrientation');
+        const marginTop = document.getElementById('marginTop');
+        const marginRight = document.getElementById('marginRight');
+        const marginBottom = document.getElementById('marginBottom');
+        const marginLeft = document.getElementById('marginLeft');
+        const currentYear = document.getElementById('currentYear');
+        const customAlert = document.getElementById('customAlert');
+        const alertTitle = document.getElementById('alertTitle');
+        const alertMessage = document.getElementById('alertMessage');
+        const alertIcon = document.getElementById('alertIcon');
+        const closeAlert = document.getElementById('closeAlert');
+        
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+        
+        /**
+         * Formats file size from bytes to human readable format
+         * @param {number} bytes - File size in bytes
+         * @returns {string} Formatted file size
+         */
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        /**
+         * Shows a custom alert notification
+         * @param {string} title - Alert title
+         * @param {string} message - Alert message
+         * @param {string} type - Alert type: 'success', 'error', 'warning', 'info'
+         */
+        function showAlert(title, message, type = 'info') {
+            // Set alert content based on type
+            let iconClass = '';
+            let borderColor = '';
+            
+            switch(type) {
+                case 'success':
+                    iconClass = 'fas fa-check-circle text-green-500 text-xl';
+                    borderColor = 'border-l-green-500';
+                    break;
+                case 'error':
+                    iconClass = 'fas fa-exclamation-circle text-red-500 text-xl';
+                    borderColor = 'border-l-red-500';
+                    break;
+                case 'warning':
+                    iconClass = 'fas fa-exclamation-triangle text-yellow-500 text-xl';
+                    borderColor = 'border-l-yellow-500';
+                    break;
+                case 'info':
+                    iconClass = 'fas fa-info-circle text-blue-500 text-xl';
+                    borderColor = 'border-l-blue-500';
+                    break;
+            }
+            
+            // Update alert elements
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+            alertIcon.className = iconClass;
+            customAlert.firstElementChild.classList.add(borderColor);
+            
+            // Show the alert
+            customAlert.classList.remove('hidden');
+            setTimeout(() => {
+                customAlert.classList.add('show');
+            }, 10);
+            
+            // Auto-hide after 5 seconds (except for errors)
+            if (type !== 'error') {
+                setTimeout(() => {
+                    hideAlert();
+                }, 5000);
+            }
+        }
+        
+        /**
+         * Hides the custom alert
+         */
+        function hideAlert() {
+            customAlert.classList.remove('show');
+            setTimeout(() => {
+                customAlert.classList.add('hidden');
+                // Remove border color class
+                customAlert.firstElementChild.className = 'bg-white rounded-lg shadow-xl border-l-4 p-4';
+            }, 300);
+        }
+        
+        /**
+         * Updates UI buttons based on application state
+         */
+        function updateUIState() {
+            const hasFile = AppState.currentFile !== null;
+            
+            // Enable/disable convert button
+            convertBtn.disabled = !hasFile || AppState.isProcessing;
+            
+            // Enable/disable clear button
+            clearBtn.disabled = !hasFile;
+            
+            // Show/hide download section
+            if (AppState.pdfGenerated) {
+                downloadSection.classList.remove('hidden');
+            } else {
+                downloadSection.classList.add('hidden');
+            }
+        }
+        
+        /**
+         * Updates preview zoom level
+         * @param {number} level - New zoom level
+         */
+        function updateZoom(level) {
+            // Clamp zoom level between 0.5 and 2.0
+            level = Math.max(0.5, Math.min(2.0, level));
+            AppState.zoomLevel = level;
+            
+            // Apply zoom to preview content
+            previewContent.style.transform = `scale(${level})`;
+            previewContent.style.transformOrigin = 'top left';
+            previewContent.style.width = `${100 / level}%`;
+            
+            // Update zoom level display
+            zoomLevel.textContent = `${Math.round(level * 100)}%`;
+        }
+        
+        /**
+         * Calculates statistics from text content
+         * @param {string} text - Text content to analyze
+         */
+        function calculateContentStats(text) {
+            // Calculate word count (split by whitespace and filter empty strings)
+            const words = text.trim().split(/\s+/).filter(word => word.length > 0);
+            AppState.previewStats.words = words.length;
+            
+            // Calculate paragraph count (split by newlines)
+            const paragraphs = text.split(/\n+/).filter(para => para.trim().length > 0);
+            AppState.previewStats.paragraphs = paragraphs.length;
+            
+            // Estimate page count (approximately 500 words per page)
+            AppState.previewStats.pages = Math.max(1, Math.ceil(words.length / 500));
+            
+            // Update UI with stats
+            wordCount.textContent = AppState.previewStats.words.toLocaleString();
+            paragraphCount.textContent = AppState.previewStats.paragraphs.toLocaleString();
+            pageCount.textContent = AppState.previewStats.pages;
+            
+            // Update file size preview
+            if (AppState.currentFile) {
+                fileSizePreview.textContent = formatFileSize(AppState.currentFile.size);
+            }
+            
+            // Show stats section if we have content
+            if (text.trim().length > 0) {
+                previewStats.classList.remove('hidden');
+            } else {
+                previewStats.classList.add('hidden');
+            }
+        }
+        
+        /**
+         * Simulates progress for better UX
+         */
+        function simulateProgress() {
+            progressContainer.classList.remove('hidden');
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10 + 5; // Random increment
+                progress = Math.min(progress, 90); // Cap at 90%
+                
+                progressBar.style.width = `${progress}%`;
+                progressPercent.textContent = `${Math.round(progress)}%`;
+                
+                if (progress >= 90) {
+                    clearInterval(interval);
+                }
+            }, 200);
+            
+            return interval;
+        }
+        
+        // ============================================
+        // FILE HANDLING FUNCTIONS
+        // ============================================
+        
+        /**
+         * Validates the uploaded file
+         * @param {File} file - The file to validate
+         * @returns {Object} Validation result with isValid boolean and message
+         */
+        function validateFile(file) {
+            // Check if file exists
+            if (!file) {
+                return { isValid: false, message: 'No file selected.' };
+            }
+            
+            // Check file type
+            const allowedTypes = [
+                'application/rtf',
+                'text/rtf',
+                'application/x-rtf',
+                'text/richtext'
+            ];
+            
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+            
+            if (!allowedTypes.includes(file.type) && fileExtension !== 'rtf') {
+                return { 
+                    isValid: false, 
+                    message: 'Please upload a valid .rtf file.' 
+                };
+            }
+            
+            // Check file size (limit to 5MB for RTF)
+            const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+            if (file.size > maxSize) {
+                return { 
+                    isValid: false, 
+                    message: 'File is too large. Maximum size is 5MB for RTF files.' 
+                };
+            }
+            
+            // Check for empty file
+            if (file.size === 0) {
+                return { 
+                    isValid: false, 
+                    message: 'File is empty. Please select a valid RTF document.' 
+                };
+            }
+            
+            return { isValid: true, message: 'File is valid.' };
+        }
+        
+        /**
+         * Handles file selection from input or drag & drop
+         * @param {File} file - The selected file
+         */
+        async function handleFileSelection(file) {
+            // Validate the file
+            const validation = validateFile(file);
+            if (!validation.isValid) {
+                showAlert('Invalid File', validation.message, 'error');
+                return;
+            }
+            
+            // Store file in application state
+            AppState.currentFile = file;
+            AppState.pdfGenerated = false;
+            AppState.rtfContent = "";
+            AppState.htmlContent = "";
+            
+            // Update file info UI
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileInfo.classList.remove('hidden');
+            
+            // Update preview title
+            previewTitle.textContent = file.name;
+            
+            // Reset zoom
+            updateZoom(1.0);
+            
+            // Update UI state
+            updateUIState();
+            
+            // Show processing indicator
+            processingIndicator.classList.remove('hidden');
+            showAlert('Processing', 'Reading RTF document...', 'info');
+            
+            try {
+                // Read file as text (RTF is a text format)
+                const fileText = await readFileAsText(file);
+                AppState.rtfContent = fileText;
+                
+                // Try to parse RTF content
+                parseRtfContent(fileText);
+                
+                // Show success message
+                showAlert('Success', 'RTF document loaded successfully. Ready for conversion to PDF.', 'success');
+                
+            } catch (error) {
+                console.error('Error processing RTF file:', error);
+                
+                // Reset state on error
+                AppState.currentFile = null;
+                AppState.rtfContent = "";
+                AppState.htmlContent = "";
+                
+                // Show error message
+                let errorMessage = 'Failed to process the RTF file. ';
+                
+                if (error.message && error.message.includes('corrupt') || 
+                    error.message && error.message.includes('parse')) {
+                    errorMessage += 'The file may be corrupted or not a valid RTF document.';
+                } else {
+                    errorMessage += 'Please ensure it\'s a valid .rtf file and try again.';
+                }
+                
+                showAlert('Conversion Error', errorMessage, 'error');
+                
+                // Reset UI
+                fileInfo.classList.add('hidden');
+                previewContent.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                        <div class="text-6xl mb-6">
+                            <i class="fas fa-exclamation-triangle text-red-500"></i>
+                        </div>
+                        <p class="text-lg mb-2 text-red-500">Error loading RTF document</p>
+                        <p class="text-center max-w-md">${errorMessage}</p>
+                    </div>
+                `;
+                previewStats.classList.add('hidden');
+            } finally {
+                // Hide processing indicator
+                processingIndicator.classList.add('hidden');
+                updateUIState();
+            }
+        }
+        
+        /**
+         * Parses RTF content and renders it as HTML
+         * @param {string} rtfText - RTF content as text
+         */
+        function parseRtfContent(rtfText) {
+            try {
+                // Create a new RTF document
+                const r
